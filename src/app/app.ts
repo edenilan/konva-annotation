@@ -16,8 +16,13 @@ import Konva from 'konva'
 export class App implements AfterContentInit {
   protected readonly title = signal('konva-play');
   private stage!: Stage;
-  private lineInProgress: Line | undefined; //todo use this
+  private polygonInProgress: Line | undefined;
+  private nextPointLineIndicator = new Line({
+    stroke: 'lightgrey',
+  });
   private transformer: Konva.Transformer | undefined;
+  private layer: Konva.Layer = new Konva.Layer();
+  //todo move initializations to ctor?
 
   ngAfterContentInit(): void {
     this.stage = new Konva.Stage({
@@ -29,13 +34,11 @@ export class App implements AfterContentInit {
     this.transformer = new Konva.Transformer({
       rotateAnchorOffset: 30,
       enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']
-
     });
 
-    const layer = new Konva.Layer();
-
-    layer.add(this.transformer);
-    this.stage.add(layer);
+    this.stage.add(this.layer);
+    this.layer.add(this.transformer);
+    this.layer.add(this.nextPointLineIndicator);
 
     this.stage.on('click', () => {
       const pointerPosition = this.stage.getPointerPosition();
@@ -46,36 +49,59 @@ export class App implements AfterContentInit {
 
       this.transformer?.nodes([]);
 
-      const existingShapeClicked =
-        layer.children.find(shape => (shape as Line).closed?.() && (shape as Line).intersects?.(pointerPosition));
+      const existingPolygonClicked =
+        this.layer.children.find(shape => (shape as Line).closed?.() && (shape as Line).intersects?.(pointerPosition));
 
-      if (existingShapeClicked != null) {
-        this.transformer?.nodes([existingShapeClicked]);
+      if (existingPolygonClicked != null) {
+        this.transformer?.nodes([existingPolygonClicked]);
         return;
       }
 
-      if (this.lineInProgress == null) {
-        this.lineInProgress = new Konva.Line({
+      this.nextPointLineIndicator.points([]);
+
+      if (this.polygonInProgress == null) {
+        this.polygonInProgress = new Konva.Line({
           points: [pointerPosition.x, pointerPosition.y],
           stroke: 'black',
-          draggable: true
+          draggable: false
         });
 
-        layer.add(this.lineInProgress);
+        this.layer.add(this.polygonInProgress);
       }
       else {
-        if (this.isPointerPositionBackToStartOfLine(this.lineInProgress)) {
-          this.lineInProgress.closed(true);
-          this.transformer?.nodes([this.lineInProgress]);
+        if (this.isPointerPositionBackToStartOfLine(this.polygonInProgress)) {
+          this.polygonInProgress.closed(true);
+          this.polygonInProgress.draggable(true);
+          this.transformer?.nodes([this.polygonInProgress]);
 
-          this.lineInProgress = undefined;
+          this.polygonInProgress = undefined;
         }
 
         else {
-          const prevPoints = this.lineInProgress.points();
+          const prevPoints = this.polygonInProgress.points();
 
-          this.lineInProgress.points([...prevPoints, pointerPosition.x, pointerPosition.y]);
+          this.polygonInProgress.points([...prevPoints, pointerPosition.x, pointerPosition.y]);
         }
+      }
+    });
+
+    this.stage.on('mousemove', () => {
+      const pointerPosition = this.stage.getPointerPosition();
+
+      if (pointerPosition == null) {
+        return;
+      }
+
+      const polygonInProgressLastPointX = this.polygonInProgress?.points()[this.polygonInProgress?.points().length - 2];
+      const polygonInProgressLastPointY = this.polygonInProgress?.points()[this.polygonInProgress?.points().length - 1];
+
+      if (this.polygonInProgress != null && polygonInProgressLastPointX != null && polygonInProgressLastPointY != null) {
+        this.nextPointLineIndicator.points([
+          polygonInProgressLastPointX,
+          polygonInProgressLastPointY,
+          pointerPosition.x,
+          pointerPosition.y
+        ]);
       }
     });
   }
@@ -103,7 +129,8 @@ export class App implements AfterContentInit {
 
   onKeyUp($event: KeyboardEvent) {
     if ($event.key === 'Escape') {
-      this.lineInProgress?.points([])
+      this.polygonInProgress?.points([]);
+      this.nextPointLineIndicator.points([]);
     }
   }
 }
