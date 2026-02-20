@@ -44,6 +44,16 @@ export class App implements AfterContentInit {
         return;
       }
 
+      this.transformer?.nodes([]);
+
+      const existingShapeClicked =
+        layer.children.find(shape => (shape as Line).closed?.() && (shape as Line).intersects?.(pointerPosition));
+
+      if (existingShapeClicked != null) {
+        this.transformer?.nodes([existingShapeClicked]);
+        return;
+      }
+
       if (this.lineInProgress == null) {
         this.lineInProgress = new Konva.Line({
           points: [pointerPosition.x, pointerPosition.y],
