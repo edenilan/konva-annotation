@@ -1,5 +1,4 @@
-import {AfterContentInit, Component, signal} from '@angular/core';
-import {Layer} from 'konva/lib/Layer';
+import {AfterContentInit, Component} from '@angular/core';
 import {Stage} from 'konva/lib/Stage';
 import {Line} from 'konva/lib/shapes/Line';
 import {Vector2d} from 'konva/lib/types';
@@ -14,21 +13,15 @@ import Konva from 'konva'
   }
 })
 export class App implements AfterContentInit {
-  protected readonly title = signal('konva-play');
   private stage!: Stage;
   private polygonInProgress: Line | undefined;
-  private nextPointLineIndicator = new Line({
-    stroke: 'lightgrey',
-  });
-  private transformer: Konva.Transformer | undefined;
-  private layer: Konva.Layer = new Konva.Layer();
-  //todo move initializations to ctor?
+  private nextPointLineIndicator: Line;
+  private transformer: Konva.Transformer;
+  private readonly layer: Konva.Layer;
 
-  ngAfterContentInit(): void {
-    this.stage = new Konva.Stage({
-      container: 'canvas-container',
-      width: window.innerWidth,
-      height: window.innerHeight,
+  constructor() {
+    this.nextPointLineIndicator = new Line({
+      stroke: 'lightgrey',
     });
 
     this.transformer = new Konva.Transformer({
@@ -36,9 +29,19 @@ export class App implements AfterContentInit {
       enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']
     });
 
-    this.stage.add(this.layer);
+    this.layer = new Konva.Layer();
     this.layer.add(this.transformer);
     this.layer.add(this.nextPointLineIndicator);
+
+  }
+  ngAfterContentInit(): void {
+    this.stage = new Konva.Stage({
+      container: 'canvas-container',
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+
+    this.stage.add(this.layer);
 
     this.stage.on('click', () => {
       const pointerPosition = this.stage.getPointerPosition();
@@ -62,7 +65,7 @@ export class App implements AfterContentInit {
       if (this.polygonInProgress == null) {
         this.polygonInProgress = new Konva.Line({
           points: [pointerPosition.x, pointerPosition.y],
-          stroke: 'black',
+          stroke: 'red',
           draggable: false
         });
 
