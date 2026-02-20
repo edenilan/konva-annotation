@@ -17,7 +17,6 @@ export class App implements AfterContentInit {
   protected readonly title = signal('konva-play');
   private stage!: Stage;
   private lineInProgress: Line | undefined; //todo use this
-  private commitedPointsInProgress: number[] = [];
   private transformer: Konva.Transformer | undefined;
 
   ngAfterContentInit(): void {
@@ -73,26 +72,12 @@ export class App implements AfterContentInit {
         }
 
         else {
-          this.lineInProgress.points([...this.commitedPointsInProgress, pointerPosition.x, pointerPosition.y]);
+          const prevPoints = this.lineInProgress.points();
+
+          this.lineInProgress.points([...prevPoints, pointerPosition.x, pointerPosition.y]);
         }
       }
-
-      this.commitedPointsInProgress = this.lineInProgress?.points() ?? [];
     });
-
-    this.stage.on('mousemove', () => {
-      const pointerPosition = this.stage.getPointerPosition();
-
-      if (pointerPosition == null || this.lineInProgress == null) {
-        return;
-      }
-
-      const pointsInProgress = this.lineInProgress.points?.() ?? [];
-
-      if (pointsInProgress.length > 0) {
-        this.lineInProgress.points([...this.commitedPointsInProgress, pointerPosition.x, pointerPosition.y]);
-      }
-    })
   }
 
   private isPointerPositionBackToStartOfLine(line: Line): boolean {
