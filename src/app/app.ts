@@ -1,4 +1,5 @@
 import {AfterContentInit, Component, signal} from '@angular/core';
+import {Layer} from 'konva/lib/Layer';
 import {Stage} from 'konva/lib/Stage';
 import {Line} from 'konva/lib/shapes/Line';
 import {Vector2d} from 'konva/lib/types';
@@ -16,6 +17,7 @@ export class App implements AfterContentInit {
   protected readonly title = signal('konva-play');
   private stage!: Stage;
   private lineInProgress: Line | undefined; //todo use this
+  private transformer: Konva.Transformer | undefined;
 
   ngAfterContentInit(): void {
     this.stage = new Konva.Stage({
@@ -24,8 +26,15 @@ export class App implements AfterContentInit {
       height: window.innerHeight,
     });
 
+    this.transformer = new Konva.Transformer({
+      rotateAnchorOffset: 30,
+      enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+
+    });
+
     const layer = new Konva.Layer();
 
+    layer.add(this.transformer);
     this.stage.add(layer);
 
     this.stage.on('click', () => {
@@ -38,7 +47,8 @@ export class App implements AfterContentInit {
       if (this.lineInProgress == null) {
         this.lineInProgress = new Konva.Line({
           points: [pointerPosition.x, pointerPosition.y],
-          stroke: 'black'
+          stroke: 'black',
+          draggable: true
         });
 
         layer.add(this.lineInProgress);
@@ -46,6 +56,8 @@ export class App implements AfterContentInit {
       else {
         if (this.isPointerPositionBackToStartOfLine(this.lineInProgress)) {
           this.lineInProgress.closed(true);
+          this.transformer?.nodes([this.lineInProgress]);
+
           this.lineInProgress = undefined;
         }
 
