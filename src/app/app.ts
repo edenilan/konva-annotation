@@ -1,12 +1,87 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {AfterContentInit, Component, signal} from '@angular/core';
+import {Stage} from 'konva/lib/Stage';
+import {Line} from 'konva/lib/shapes/Line';
+import {Vector2d} from 'konva/lib/types';
+import Konva from 'konva'
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
+  host: { //todo  better to avoid document (use tabIndex instead)
+    '(document:keyup)': 'onKeyUp($event)',
+  }
 })
-export class App {
+export class App implements AfterContentInit {
   protected readonly title = signal('konva-play');
+  private stage!: Stage;
+  private lineInProgress: Line | undefined; //todo use this
+
+  ngAfterContentInit(): void {
+    this.stage = new Konva.Stage({
+      container: 'canvas-container',
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+
+    const layer = new Konva.Layer();
+
+    this.stage.add(layer);
+
+    this.stage.on('click', () => {
+      const pointerPosition = this.stage.getPointerPosition();
+
+      if (pointerPosition == null) {
+        return;
+      }
+
+      if (this.lineInProgress == null) {
+        this.lineInProgress = new Konva.Line({
+          points: [pointerPosition.x, pointerPosition.y],
+          stroke: 'black'
+        });
+
+        layer.add(this.lineInProgress);
+      }
+      else {
+        if (this.isPointerPositionBackToStartOfLine(this.lineInProgress)) {
+          this.lineInProgress.closed(true);
+          this.lineInProgress = undefined;
+        }
+
+        else {
+          const prevPoints = this.lineInProgress.points();
+
+          this.lineInProgress.points([...prevPoints, pointerPosition.x, pointerPosition.y]);
+        }
+      }
+    });
+  }
+
+  private isPointerPositionBackToStartOfLine(line: Line): boolean {
+    const pointerPosition = this.stage.getPointerPosition();
+    const firstPointX = line?.points?.()?.[0];
+    const firstPointY = line?.points?.()?.[1];
+
+    if (pointerPosition == null || firstPointX == null || firstPointY == null) {
+      return false;
+    }
+
+    const firstPointVector = {x : firstPointX, y : firstPointY};
+    const isPointerCloseToStartOfLine = this.arePointsAdjacent(pointerPosition, firstPointVector);
+
+    return isPointerCloseToStartOfLine;
+  }
+
+  private arePointsAdjacent(point1: Vector2d, point2: Vector2d, distanceThreshold: number = 15): boolean {
+    const distance = Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2));
+
+    return distance < distanceThreshold;
+  }
+
+  onKeyUp($event: KeyboardEvent) {
+    if ($event.key === 'Escape') {
+      this.lineInProgress?.points([])
+    }
+  }
 }
