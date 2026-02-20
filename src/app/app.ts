@@ -8,8 +8,9 @@ import Konva from 'konva'
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
-  host: { //todo  better to avoid document (use tabIndex instead)
-    '(document:keyup)': 'onKeyUp($event)',
+  host: {
+    '(keyup.Escape)': 'cancelInProgressPolygon()',
+    '(keyup.Backspace)': 'deleteSelectedPolygon()',
   }
 })
 export class App implements AfterContentInit {
@@ -30,8 +31,11 @@ export class App implements AfterContentInit {
     });
 
     this.layer = new Konva.Layer();
-    this.layer.add(this.transformer);
-    this.layer.add(this.nextPointLineIndicator);
+    Konva.Image.fromURL('/crowded-park.jpg', (image) => {
+      this.layer.add(image);
+      this.layer.add(this.transformer);
+      this.layer.add(this.nextPointLineIndicator);
+    });
 
   }
   ngAfterContentInit(): void {
@@ -130,10 +134,19 @@ export class App implements AfterContentInit {
     return distance < distanceThreshold;
   }
 
-  onKeyUp($event: KeyboardEvent) {
-    if ($event.key === 'Escape') {
-      this.polygonInProgress?.points([]);
-      this.nextPointLineIndicator.points([]);
+  cancelInProgressPolygon() {
+    this.polygonInProgress?.points([]);
+    this.nextPointLineIndicator.points([]);
+  }
+
+  deleteSelectedPolygon() {
+    const selectedPolygon = this.transformer.nodes()[0];
+
+    if (selectedPolygon == null) {
+      return;
     }
+
+    selectedPolygon.destroy();
+    this.transformer.nodes([]);
   }
 }
