@@ -77,11 +77,7 @@ export class App implements AfterContentInit {
       }
       else {
         if (this.isPointerPositionBackToStartOfLine(this.polygonInProgress)) {
-          this.polygonInProgress.closed(true);
-          this.polygonInProgress.draggable(true);
-          this.transformer?.nodes([this.polygonInProgress]);
-
-          this.polygonInProgress = undefined;
+          this.finalizePolygonInProgress();
         }
 
         else {
@@ -132,6 +128,18 @@ export class App implements AfterContentInit {
     const distance = Math.sqrt(Math.pow(point2.x - point1.x, 2) + Math.pow(point2.y - point1.y, 2));
 
     return distance < distanceThreshold;
+  }
+
+  private finalizePolygonInProgress() {
+    if (this.polygonInProgress == null) {
+      return;
+    }
+
+    this.polygonInProgress.closed(true);
+    this.polygonInProgress.draggable(true);
+    this.transformer?.nodes([this.polygonInProgress]);
+
+    this.polygonInProgress = undefined;
   }
 
   cancelInProgressPolygon() {
